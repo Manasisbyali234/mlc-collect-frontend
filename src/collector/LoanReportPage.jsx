@@ -99,9 +99,9 @@ export default function LoanReportPage() {
       ['Days Paid', paidDays.length],
       ['Days Missed', missedDays.length],
       ['Upcoming Days', upcomingDays.length],
-      ['Amount Collected', paidDays.length * 100],
+      ['Amount Collected', summary.totalPaid],
       ['Amount Missed', missedDays.length * 100],
-      ['Amount to Collect', upcomingDays.length * 100],
+      ['Amount to Collect', summary.totalPending],
     ];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryData), 'Summary');
 
@@ -197,9 +197,9 @@ export default function LoanReportPage() {
               [['Active Loans', summary.activeLoans], ['Closed Loans', summary.closedLoans]],
               [['Total Borrowed', '₹' + fmt(summary.totalBorrowed)], ['Total Paid', '₹' + fmt(summary.totalPaid)]],
               [['Outstanding Balance', '₹' + fmt(summary.totalPending)], ['Daily EMI', '₹100']],
-              [['Days Paid ✓', paidDays.length], ['Amount Collected', '₹' + fmt(paidDays.length * 100)]],
+              [['Days Paid ✓', paidDays.length], ['Amount Collected', '₹' + fmt(summary.totalPaid)]],
               [['Days Missed ✗', missedDays.length], ['Amount Missed', '₹' + fmt(missedDays.length * 100)]],
-              [['Upcoming Days', upcomingDays.length], ['Amount to Collect', '₹' + fmt(upcomingDays.length * 100)]],
+              [['Upcoming Days', upcomingDays.length], ['Amount to Collect', '₹' + fmt(summary.totalPending)]],
             ].map((row, i) => (
               <tr key={i} style={{ background: i % 2 === 0 ? '#fff' : '#f7faf7' }}>
                 <TD bold color="#1a3a2a">{row[0][0]}</TD>

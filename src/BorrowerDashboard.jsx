@@ -192,7 +192,7 @@ export default function BorrowerDashboard() {
                     <div style={{ fontWeight: 600, fontSize: 14 }}>Day {s.day} &nbsp;<span className='muted' style={{ fontFamily: 'var(--mono)', fontSize: 12 }}>{s.date}</span></div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 14 }}>{fmt(s.due)}</span>
+                    <span style={{ fontFamily: 'var(--mono)', fontSize: 14 }}>{s.status === 'Paid' ? fmt(s.paid) : fmt(s.due)}</span>
                     <span className={`pill ${s.status === 'Paid' ? 'green' : s.status === 'Missed' ? 'red' : 'grey'}`}>{s.status}</span>
                   </div>
                 </div>

@@ -79,7 +79,7 @@ function LoanDetailCard({ loan, loanIndex, collections, todayCollected, onCollec
   const isClosed = ['Closed', 'Recovered', 'Written Off'].includes(loan.status);
   const isNPA = loan.status === 'NPA';
   const loanCols = collections.filter(c => c.appId === loan.appId);
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })();
   const todayKey = new Date().toLocaleDateString('en-IN');
   const todayAmt = loanCols.filter(c => c.date === todayKey || c.collectionDate === todayIso).reduce((s, c) => s + Number(c.amount || 0), 0);
 
@@ -212,7 +212,7 @@ export default function CustomerProfileDetail() {
   const [formErr, setFormErr] = useState('');
   const user = JSON.parse(localStorage.getItem('mlc_user') || '{"name":"Collector","id":"COL-001"}');
   const todayKey = new Date().toLocaleDateString('en-IN');
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const _td = new Date(); const todayIso = `${_td.getFullYear()}-${String(_td.getMonth()+1).padStart(2,'0')}-${String(_td.getDate()).padStart(2,'0')}`;
 
   async function load() {
     setLoading(true);
@@ -335,7 +335,7 @@ export default function CustomerProfileDetail() {
             { label: 'Total Loan Amount', val: '&#8377;' + fmt(totalLoanAmt), bg: '#fff', tx: 'var(--ink)' },
             { label: 'Total Repaid', val: '&#8377;' + fmt(totalPaidAll), bg: 'var(--green-bg)', tx: 'var(--green-tx)' },
             { label: 'Outstanding Balance', val: '&#8377;' + fmt(totalPendingAll), bg: totalPendingAll > 0 ? 'var(--red-bg)' : 'var(--green-bg)', tx: totalPendingAll > 0 ? 'var(--red-tx)' : 'var(--green-tx)' },
-            { label: 'Collected Today', val: todayTotalAmt > 0 ? '&#8377;' + fmt(todayTotalAmt) : allCollectedToday ? '&#10003; Done' : dueToday > 0 ? '&#8377;' + fmt(dueToday) + ' due' : '-', bg: allCollectedToday ? 'var(--green-bg)' : todayTotalAmt > 0 ? 'var(--yellow-bg)' : '#fff', tx: allCollectedToday ? 'var(--green-tx)' : todayTotalAmt > 0 ? 'var(--yellow-tx)' : 'var(--ink)' },
+            { label: 'Collected Today', val: todayTotalAmt > 0 ? '&#8377;' + fmt(todayTotalAmt) : '&#8377;0', bg: todayTotalAmt > 0 ? 'var(--green-bg)' : '#fff', tx: todayTotalAmt > 0 ? 'var(--green-tx)' : 'var(--ink)' },
           ].map(c => (
             <div key={c.label} className="panel pad" style={{ background: c.bg, padding: '12px 14px' }}>
               <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '.08em' }}>{c.label}</div>
