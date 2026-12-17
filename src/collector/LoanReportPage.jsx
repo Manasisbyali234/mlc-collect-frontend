@@ -68,7 +68,7 @@ export default function LoanReportPage() {
       setReport(data);
       const sch = {};
       await Promise.all((data.loans || []).map(async l => {
-        try { const d = await api.getApplication(l.appId); sch[l.appId] = d.schedule || []; }
+        try { const d = await api.getApplication(l.appId); sch[l.appId] = (d.schedule || []).map(r => ({ ...r, appId: l.appId })); }
         catch { sch[l.appId] = []; }
       }));
       setSchedules(sch);
@@ -108,7 +108,7 @@ export default function LoanReportPage() {
     // ── Sheet 2: Full EMI Schedule ──
     const scheduleRows = [['Day', 'Date', 'Loan ID', 'Amount Due', 'Amount Paid', 'Balance', 'Status']];
     loans.forEach(loan => {
-      let bal = Number(loan.totalPayable || loan.loanAmount || 0);
+      let bal = Number(loan.loanAmount || 0);
       (schedules[loan.appId] || []).forEach(row => {
         bal = Math.max(0, bal - (row.paid || 0));
         scheduleRows.push([row.day, row.date, loan.loanId || loan.appId, row.due, row.paid || 0, bal, row.status]);
@@ -153,10 +153,11 @@ export default function LoanReportPage() {
   );
 
   const { member, summary, loans, payments, latePaymentSummary } = report;
-  const allDays = Object.values(schedules).flat();
+  const loanMap = Object.fromEntries((loans || []).map(l => [l.appId, l]));
+  const allDays = Object.values(schedules).flat().sort((a, b) => a.date.localeCompare(b.date));
   const paidDays = allDays.filter(d => d.status === 'Paid');
   const missedDays = allDays.filter(d => d.status === 'Missed');
-  const upcomingDays = allDays.filter(d => d.status === 'Upcoming').sort((a, b) => a.date.localeCompare(b.date));
+  const upcomingDays = allDays.filter(d => d.status === 'Upcoming');
 
   return (
     <div style={{ maxWidth: 980, margin: '0 auto', padding: '0 0 60px', fontFamily: 'system-ui, sans-serif', background: '#f4f6f4' }}>
@@ -228,14 +229,16 @@ export default function LoanReportPage() {
             </tr>
           </thead>
           <tbody>
-            {loans.map(loan => {
-              let bal = Number(loan.totalPayable || loan.loanAmount || 0);
-              return (schedules[loan.appId] || []).map((row, ri) => {
-                bal = Math.max(0, bal - (row.paid || 0));
+            {(() => {
+              const paidSoFar = Object.fromEntries(loans.map(l => [l.appId, 0]));
+              return allDays.map((row, ri) => {
+                const loan = loanMap[row.appId] || {};
+                paidSoFar[row.appId] = (paidSoFar[row.appId] || 0) + (row.paid || 0);
+                const bal = Math.max(0, Number(loan.loanAmount || 0) - paidSoFar[row.appId]);
                 const isToday = row.date === todayIso;
                 const rowBg = isToday ? '#fffbe6' : row.status === 'Paid' ? '#f0faf4' : row.status === 'Missed' ? '#fff5f5' : ri % 2 === 0 ? '#fff' : '#f7fbff';
                 return (
-                  <tr key={loan.appId + row.day} style={{ background: rowBg }}>
+                  <tr key={(loan.appId || ri) + row.day} style={{ background: rowBg }}>
                     <TD color="#888">{row.day}</TD>
                     <TD mono bold={isToday}>{isToday ? '📍 ' + row.date : row.date}</TD>
                     <TD mono color="#555">{loan.loanId || loan.appId}</TD>
@@ -246,7 +249,7 @@ export default function LoanReportPage() {
                   </tr>
                 );
               });
-            })}
+            })()}
           </tbody>
           <tfoot>
             <tr style={{ background: '#e8f0e8' }}>
@@ -279,7 +282,7 @@ export default function LoanReportPage() {
           <tbody>
             {payments.length === 0
               ? <tr><td colSpan={8} style={{ padding: 20, textAlign: 'center', color: '#888', border: '1px solid #e2e8e2' }}>No payments recorded yet.</td></tr>
-              : payments.map((p, i) => (
+              : [...payments].sort((a, b) => a.paymentDate.localeCompare(b.paymentDate)).map((p, i) => (
                 <tr key={p.sl} style={{ background: i % 2 === 0 ? '#fff' : '#f0faf4' }}>
                   <TD color="#aaa">{p.sl}</TD>
                   <TD mono>{p.paymentDate}</TD>
@@ -325,17 +328,18 @@ export default function LoanReportPage() {
           <tbody>
             {missedDays.length === 0
               ? <tr><td colSpan={5} style={{ padding: 20, textAlign: 'center', color: '#1a7a45', fontWeight: 700, border: '1px solid #e2e8e2' }}>✅ No missed days — excellent record!</td></tr>
-              : loans.map(loan =>
-                  (schedules[loan.appId] || []).filter(d => d.status === 'Missed').map((row, i) => (
-                    <tr key={loan.appId + row.day} style={{ background: i % 2 === 0 ? '#fff5f5' : '#fff' }}>
+              : missedDays.map((row, i) => {
+                  const loan = loanMap[row.appId] || {};
+                  return (
+                    <tr key={(loan.appId || i) + row.day} style={{ background: i % 2 === 0 ? '#fff5f5' : '#fff' }}>
                       <TD color="#aaa">{row.day}</TD>
                       <TD mono bold color="#a61f1a">{row.date}</TD>
                       <TD mono color="#555">{loan.loanId || loan.appId}</TD>
                       <TD right mono bold color="#a61f1a">₹{fmt(row.due)}</TD>
                       <StatusCell s="Missed" />
                     </tr>
-                  ))
-                )
+                  );
+                })
             }
           </tbody>
           {missedDays.length > 0 && (
@@ -366,20 +370,19 @@ export default function LoanReportPage() {
           <tbody>
             {upcomingDays.length === 0
               ? <tr><td colSpan={5} style={{ padding: 20, textAlign: 'center', color: '#888', border: '1px solid #e2e8e2' }}>No upcoming EMIs.</td></tr>
-              : loans.map(loan =>
-                  (schedules[loan.appId] || []).filter(d => d.status === 'Upcoming').map((row, i) => {
-                    const isToday = row.date === todayIso;
-                    return (
-                      <tr key={loan.appId + row.day} style={{ background: isToday ? '#fffbe6' : i % 2 === 0 ? '#fffdf0' : '#fff' }}>
-                        <TD color="#aaa">{row.day}</TD>
-                        <TD mono bold={isToday} color={isToday ? '#b07d10' : '#1a2e1a'}>{isToday ? '📍 ' + row.date + ' (Today)' : row.date}</TD>
-                        <TD mono color="#555">{loan.loanId || loan.appId}</TD>
-                        <TD right mono bold color="#b07d10">₹{fmt(row.due)}</TD>
-                        <StatusCell s="Upcoming" />
-                      </tr>
-                    );
-                  })
-                )
+              : upcomingDays.map((row, i) => {
+                  const loan = loanMap[row.appId] || {};
+                  const isToday = row.date === todayIso;
+                  return (
+                    <tr key={(loan.appId || i) + row.day} style={{ background: isToday ? '#fffbe6' : i % 2 === 0 ? '#fffdf0' : '#fff' }}>
+                      <TD color="#aaa">{row.day}</TD>
+                      <TD mono bold={isToday} color={isToday ? '#b07d10' : '#1a2e1a'}>{isToday ? '📍 ' + row.date + ' (Today)' : row.date}</TD>
+                      <TD mono color="#555">{loan.loanId || loan.appId}</TD>
+                      <TD right mono bold color="#b07d10">₹{fmt(row.due)}</TD>
+                      <StatusCell s="Upcoming" />
+                    </tr>
+                  );
+                })
             }
           </tbody>
           {upcomingDays.length > 0 && (
