@@ -484,6 +484,7 @@ export function ApplicationDetail() {
                 </div>
                 <label style={{ color:'#cfe3d9', fontSize:12, display:'block', marginBottom:4 }}>Recovery Note</label>
                 <textarea className='input' style={{ padding:'8px 12px', fontSize:13, marginBottom:10, minHeight:60, resize:'vertical' }} value={recoveryNote} onChange={e => setRecoveryNote(e.target.value)} placeholder='Action taken / remarks' />
+                <button className='btn block' style={{ marginBottom:8, background:'rgba(255,255,255,.15)' }} onClick={() => updateStatus('Disbursed', { recoveryNote })}>↩ Mark as Disbursed</button>
                 <button className='btn gold block' style={{ marginBottom:8 }} onClick={() => updateStatus('Recovered', { recoveryNote })}>Mark as Recovered</button>
                 <button className='btn outline-red block' onClick={() => updateStatus('Written Off', { recoveryNote })}>Write Off</button>
               </>

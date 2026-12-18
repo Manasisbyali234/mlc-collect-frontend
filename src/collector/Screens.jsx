@@ -93,7 +93,7 @@ export function Collect() {
     ]).then(([cols, appList, deps]) => {
       setCollections(cols);
       setDisbursedApps(appList);
-      setApps(appList.filter(a => ['Disbursed', 'Approved'].includes(a.status)));
+      setApps(appList.filter(a => ['Disbursed', 'Approved', 'Recovery'].includes(a.status)));
       setVerifiedDeposits(deps.filter(d => d.status === 'Verified' && (d.collectorId === user.id || d.collectorId === user.mobile || d.collectorName === user.name)));
     }).finally(() => setLoading(false));
   }
@@ -232,7 +232,7 @@ export function Collect() {
                 <thead><tr><th>Member</th><th>App ID</th><th className="r">Loan Amount</th><th>Loans</th><th>Status</th><th>Today</th><th></th></tr></thead>
                 <tbody>{disbursedApps.map(a => {
                   const paid = collectedAppIds.has(a.appId);
-                  const canCollect = ['Disbursed', 'Approved'].includes(a.status);
+                  const canCollect = ['Disbursed', 'Approved', 'Recovery'].includes(a.status);
                   const sc = { Disbursed:'green', Approved:'green', Recovered:'grey', Recovery:'red', NPA:'red', Rejected:'red', Draft:'grey' };
                   return (
                     <tr key={a.appId}
